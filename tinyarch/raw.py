@@ -23,19 +23,25 @@ class RawMLP(nn.Module):
 
     def forward(self, x):
         """x: (B, 1, 28, 28) -> logits (B, 10)."""
-        # TODO-1a (forward): write your code here (see README).
-        raise NotImplementedError("TODO-1a (forward)")
+        flat = x.reshape(x.shape[0], -1)          # (B, 784)
+        hidden = torch.relu(flat @ self.W1 + self.b1)
+        return hidden @ self.W2 + self.b2         # (B, 10)
 
 
 def cross_entropy(logits, y):
     """Trung bình của -log p(nhãn đúng), với p = softmax(logits).
     Gợi ý: log softmax = logits - logsumexp(logits) (ổn định số hơn là exp rồi chia)."""
-    # TODO-1b (cross_entropy): write your code here (see README).
-    raise NotImplementedError("TODO-1b (cross_entropy)")
+    # log softmax = logits - logsumexp(logits), ổn định với logits lớn
+    m = logits.max(dim=1, keepdim=True).values
+    log_sum_exp = m + (logits - m).exp().sum(dim=1, keepdim=True).log()
+    log_probs = logits - log_sum_exp                       # (B, C)
+    correct = log_probs.gather(1, y.view(-1, 1)).squeeze(1)
+    return -correct.mean()
 
 
 @torch.no_grad()
 def sgd_step(params, lr):
     """Sau loss.backward(): mỗi tham số đi ngược gradient một bước lr, rồi xoá gradient."""
-    # TODO-1c (sgd_step): write your code here (see README).
-    raise NotImplementedError("TODO-1c (sgd_step)")
+    for p in params:
+        p.data.add_(-lr * p.grad)
+        p.grad = None
